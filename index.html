@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Management System</title>
+<meta name="claude:search" content="A responsive student management system demo. Add, edit, delete and search students with roll number, name, email, course and marks. Shows totals and average marks. Clean blue design with dark mode, similar to a school or college admin dashboard.">
+<style>
+:root{--bg:#f1f5fb;--card:#fff;--ink:#17212f;--muted:#5f6f84;--line:#dbe4ef;--accent:#2563eb;--accent2:#1d4ed8;--bad:#dc2626;--good:#15803d;--soft:#eaf0fa;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1522;--card:#172131;--ink:#e8eef7;--muted:#9aabc0;--line:#2a374a;--accent:#60a5fa;--accent2:#93c5fd;--bad:#f87171;--good:#4ade80;--soft:#1f2c40;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1522;--card:#172131;--ink:#e8eef7;--muted:#9aabc0;--line:#2a374a;--accent:#60a5fa;--accent2:#93c5fd;--bad:#f87171;--good:#4ade80;--soft:#1f2c40;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:40px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{padding:24px 5% 8px}
+h1{font-size:clamp(1.5rem,5vw,2.2rem)}
+header p{color:var(--muted);margin-top:4px}
+.wrap{padding:0 5%;max-width:1100px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:1.5rem;color:var(--accent)}
+.stat span{color:var(--muted);font-size:.85rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.box h2{font-size:1.1rem;margin-bottom:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+input,select{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{padding:10px 18px;border:0;border-radius:8px;background:var(--accent);color:var(--bg);font-weight:600}
+.btn:hover{background:var(--accent2)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.err{color:var(--bad);font-size:.9rem;margin-top:8px;min-height:1.2em}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#q{flex:1 1 200px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.mini{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);margin-right:4px}
+.mini.del{color:var(--bad)}
+.grade{font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:24px}
+@media(max-width:640px){
+ thead{display:none}
+ table,tbody,tr,td{display:block;width:100%}
+ tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:6px 0}
+ td{border:0;display:flex;justify-content:space-between;gap:10px;padding:6px 12px}
+ td::before{content:attr(data-l);color:var(--muted);font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Student Management System</h1>
+  <p>Add, edit, search and remove student records.</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>Students</span></div>
+    <div class="stat"><b id="sAvg">0</b><span>Average marks</span></div>
+    <div class="stat"><b id="sTop">-</b><span>Top scorer</span></div>
+  </div>
+
+  <section class="box">
+    <h2 id="formTitle">Add student</h2>
+    <div class="form">
+      <label>Roll no<input id="roll" placeholder="e.g. 101"></label>
+      <label>Name<input id="name" placeholder="Full name"></label>
+      <label>Email<input id="email" type="email" placeholder="name@example.com"></label>
+      <label>Course
+        <select id="course">
+          <option>B.Tech</option><option>B.Sc</option><option>B.Com</option><option>BCA</option><option>MBA</option>
+        </select>
+      </label>
+      <label>Marks (0-100)<input id="marks" type="number" min="0" max="100" placeholder="0-100"></label>
+    </div>
+    <div class="btns">
+      <button class="btn" id="save">Add student</button>
+      <button class="btn ghost" id="cancel" hidden>Cancel edit</button>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <section class="box">
+    <div class="bar">
+      <h2>Students</h2>
+      <input id="q" type="search" placeholder="Search by name, roll no or course" aria-label="Search students">
+    </div>
+    <table>
+      <thead><tr><th>Roll no</th><th>Name</th><th>Email</th><th>Course</th><th>Marks</th><th>Actions</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>No students found.</p>
+  </section>
+</div>
+
+<script>
+const seed=`101|Anitha Kumar|B.Tech|88
+102|Rahul Sharma|BCA|74
+103|Priya Nair|B.Sc|92
+104|Karthik Raj|MBA|65
+105|Divya Menon|B.Com|81
+106|Arjun Reddy|B.Tech|77
+107|Sneha Patel|BCA|69
+108|Vikram Singh|MBA|58
+109|Meera Iyer|B.Sc|95
+110|Suresh Babu|B.Com|63
+111|Lakshmi Priya|B.Tech|85
+112|Mohammed Faiz|BCA|72
+113|Pooja Verma|B.Sc|90
+114|Naveen Kumar|MBA|79
+115|Kavya Shetty|B.Com|87
+116|Aditya Joshi|B.Tech|61
+117|Swathi Rao|BCA|83
+118|Harish Gowda|B.Sc|56
+119|Nandhini Devi|MBA|91
+120|Ganesh Pillai|B.Com|68
+121|Ishita Gupta|B.Tech|94
+122|Manoj Prabhu|BCA|71
+123|Revathi Krishnan|B.Sc|84
+124|Tarun Mehta|MBA|76
+125|Bhavana Hegde|B.Com|89
+126|Sanjay Das|B.Tech|52
+127|Deepika Rani|BCA|80
+128|Yash Agarwal|B.Sc|73
+129|Keerthana Suresh|MBA|86
+130|Imran Khan|B.Com|67
+131|Ramya Chandran|B.Tech|93
+132|Vishal Yadav|BCA|59
+133|Aishwarya Pai|B.Sc|78
+134|Dinesh Kumar|MBA|70
+135|Sowmya Bhat|B.Com|82
+136|Pranav Nambiar|B.Tech|75
+137|Nisha Thomas|BCA|96
+138|Ajay Chauhan|B.Sc|64
+139|Janani Selvam|MBA|88
+140|Rohit Malhotra|B.Com|55
+141|Fathima Begum|B.Tech|90
+142|Gopal Krishna|BCA|66
+143|Shruti Kulkarni|B.Sc|97
+144|Bharath Naidu|MBA|62
+145|Tanvi Desai|B.Com|85`;
+let students=seed.split("\n").map(l=>{const [roll,name,course,marks]=l.split("|");return{roll,name,email:name.toLowerCase().replace(" ",".")+"@example.com",course,marks:Number(marks)}});
+try{const s=localStorage.getItem("students45");if(s)students=JSON.parse(s)}catch(e){}
+let editing=null,confirmDel=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function persist(){try{localStorage.setItem("students45",JSON.stringify(students))}catch(e){}}
+
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=students.filter(s=>[s.roll,s.name,s.course].join(" ").toLowerCase().includes(q));
+  $("rows").innerHTML=list.map(s=>`<tr>
+    <td data-l="Roll no">${esc(s.roll)}</td>
+    <td data-l="Name">${esc(s.name)}</td>
+    <td data-l="Email">${esc(s.email)}</td>
+    <td data-l="Course">${esc(s.course)}</td>
+    <td data-l="Marks"><span class="grade">${s.marks}</span></td>
+    <td data-l="Actions">
+      <button class="mini" data-edit="${esc(s.roll)}">Edit</button>
+      <button class="mini del" data-del="${esc(s.roll)}">${confirmDel===s.roll?"Sure?":"Delete"}</button>
+    </td></tr>`).join("");
+  $("empty").hidden=list.length>0;
+  $("sTotal").textContent=students.length;
+  const avg=students.length?students.reduce((a,s)=>a+s.marks,0)/students.length:0;
+  $("sAvg").textContent=avg.toFixed(1);
+  const top=students.slice().sort((a,b)=>b.marks-a.marks)[0];
+  $("sTop").textContent=top?top.name.split(" ")[0]:"-";
+}
+
+function reset(){
+  editing=null;
+  ["roll","name","email","marks"].forEach(i=>$(i).value="");
+  $("roll").disabled=false;
+  $("formTitle").textContent="Add student";
+  $("save").textContent="Add student";
+  $("cancel").hidden=true;
+  $("err").textContent="";
+}
+
+$("save").onclick=()=>{
+  const s={roll:$("roll").value.trim(),name:$("name").value.trim(),email:$("email").value.trim(),course:$("course").value,marks:Number($("marks").value)};
+  if(!s.roll||!s.name||!s.email||$("marks").value===""){$("err").textContent="Please fill in all fields.";return}
+  if(!/^\S+@\S+\.\S+$/.test(s.email)){$("err").textContent="Enter a valid email address.";return}
+  if(s.marks<0||s.marks>100||isNaN(s.marks)){$("err").textContent="Marks must be between 0 and 100.";return}
+  if(editing){students=students.map(x=>x.roll===editing?s:x)}
+  else{
+    if(students.some(x=>x.roll===s.roll)){$("err").textContent="That roll number already exists.";return}
+    students.push(s);
+  }
+  persist();reset();render();
+};
+$("cancel").onclick=reset;
+$("q").oninput=render;
+
+$("rows").onclick=e=>{
+  const ed=e.target.dataset.edit,de=e.target.dataset.del;
+  if(ed){
+    const s=students.find(x=>x.roll===ed);
+    editing=ed;
+    $("roll").value=s.roll;$("roll").disabled=true;
+    $("name").value=s.name;$("email").value=s.email;$("course").value=s.course;$("marks").value=s.marks;
+    $("formTitle").textContent="Edit student";$("save").textContent="Save changes";$("cancel").hidden=false;
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if(de){
+    if(confirmDel===de){students=students.filter(x=>x.roll!==de);confirmDel=null;persist()}
+    else confirmDel=de;
+    render();
+  }
+};
+document.addEventListener("click",e=>{if(!e.target.dataset.del&&confirmDel){confirmDel=null;render()}});
+render();
+</script>
+</body>
+</html>
